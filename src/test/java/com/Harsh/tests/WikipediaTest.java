@@ -1,7 +1,6 @@
 package com.Harsh.tests;
 
 import org.openqa.selenium.By;
-import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
 import org.openqa.selenium.remote.RemoteWebDriver;
 import org.openqa.selenium.support.ui.ExpectedConditions;
@@ -19,18 +18,14 @@ import java.util.Map;
 
 public class WikipediaTest {
 
-    private WebDriver driver;
+    private RemoteWebDriver driver;
     private WebDriverWait wait;
 
     @BeforeClass
     public void setUp() {
-        // Read LambdaTest credentials ONLY from environment variables
-        String username = System.getenv("LT_USERNAME");
-        String accessKey = System.getenv("LT_ACCESS_KEY");
-
-        if (username == null || accessKey == null) {
-            throw new RuntimeException("LT_USERNAME or LT_ACCESS_KEY environment variable not set!");
-        }
+        // 🔒 Hardcoded LambdaTest credentials (only for local use!)
+        String username = "harshc";
+        String accessKey = "LT_88k1bI6lm83G4JpruXAGqLXZze0X4jprV7hYS68o1UDweyA";
 
         try {
             // Browser & platform capabilities
@@ -40,14 +35,20 @@ public class WikipediaTest {
 
             Map<String, Object> ltOptions = new HashMap<>();
             ltOptions.put("platformName", "Windows 11");
-            ltOptions.put("build", "Wikipedia Test Build");
-            ltOptions.put("name", "Wikipedia Search Test");
+            ltOptions.put("build", "Localhost Test Build");
+            ltOptions.put("name", "Localhost App Test");
             ltOptions.put("selenium_version", "4.21.0");
+
+            // 🔑 Tunnel configs (for Jenkins)
+            ltOptions.put("tunnel", true);
+            ltOptions.put("tunnelName", "jenkinsTunnel"); // must match tunnelName when starting LT tunnel in Jenkins
 
             capabilities.setCapability("LT:Options", ltOptions);
 
-            // Connect to LambdaTest Remote WebDriver (Java 20 safe)
-            URL hubUrl = java.net.URI.create("https://" + username + ":" + accessKey + "@hub.lambdatest.com/wd/hub").toURL();
+            // Connect to LambdaTest Remote WebDriver
+            URL hubUrl = java.net.URI.create(
+                "https://" + username + ":" + accessKey + "@hub.lambdatest.com/wd/hub"
+            ).toURL();
             driver = new RemoteWebDriver(hubUrl, capabilities);
 
             driver.manage().window().maximize();
@@ -61,19 +62,33 @@ public class WikipediaTest {
     }
 
     @Test
-    public void searchWikipedia() {
+    public void openLocalhostApp() {
         try {
-            driver.get("https://www.wikipedia.org/");
-            WebElement searchBox = driver.findElement(By.id("searchInput"));
-            searchBox.sendKeys("Selenium (software)");
-            searchBox.submit();
+            driver.get("http://localhost:8080/");
 
-            wait.until(ExpectedConditions.titleContains("Selenium"));
-            String title = driver.getTitle();
-            System.out.println("Page title: " + title);
-            Assert.assertTrue(title.contains("Selenium"), "Title does not contain 'Selenium'");
+            // ✅ Adjust checks according to your app
+            wait.until(ExpectedConditions.presenceOfElementLocated(By.tagName("h1")));
+
+            WebElement header = driver.findElement(By.tagName("h1"));
+            String headerText = header.getText();
+
+            System.out.println("Localhost page header: " + headerText);
+
+            // Example assertion (update text to match your app’s UI)
+            Assert.assertTrue(headerText.contains("Sign in"), "Header does not contain 'Sign in'");
+
+            // Mark test as passed in LambdaTest
+            driver.executeScript("lambda-status=passed");
+
+            // Keep session visible for 5 sec
+            Thread.sleep(5000);
+
         } catch (Exception e) {
             e.printStackTrace();
+
+            // Mark test as failed in LambdaTest
+            driver.executeScript("lambda-status=failed");
+
             Assert.fail("Test failed due to exception: " + e.getMessage());
         }
     }
